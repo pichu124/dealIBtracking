@@ -11,7 +11,9 @@ khi được import). App từ chối chạy nếu file DB bị đặt bên tron
 ## Cài đặt lần đầu (Windows, PowerShell)
 
 ```powershell
-cd "$HOME\Projects\ib-deal-tracker"
+cd "$HOME\Projects"
+gh repo clone pichu124/dealIBtracking
+cd dealIBtracking
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
