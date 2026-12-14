@@ -28,8 +28,9 @@ Trong `.env`, sửa hai dòng:
   trên một máy tại một thời điểm.
 
 Repo nên để ngoài Dropbox (ví dụ `Projects`), hai máy đồng bộ code qua GitHub.
-- `VNSTOCK_DASHBOARD_DIR`: thư mục repo vnstock-dashboard, ví dụ
-  `C:\Users\Administrator\Dropbox\Claude vnstock`.
+- `VNSTOCK_DASHBOARD_DIR`: thư mục repo vnstock-dashboard (có `data_warehouse` bên trong),
+  hoặc thẳng thư mục kho dữ liệu (có `_meta` và `prices`), ví dụ `E:\Dropbox\vnstock_data`.
+  Để trống nếu máy này không có dữ liệu; khi đó chỉ trang Bộ lọc mid-cap không dùng được.
 
 ## Chạy
 

@@ -92,3 +92,15 @@ def test_screener_never_writes_to_warehouse(warehouse, tmp_path):
 def test_missing_warehouse(tmp_path):
     with pytest.raises(WarehouseMissing):
         load_universe(tmp_path / "nowhere")
+
+
+def test_warehouse_dir_accepts_repo_or_warehouse(tmp_path):
+    from ibtracker.config import Settings
+
+    repo = tmp_path / "repo"
+    (repo / "data_warehouse" / "_meta").mkdir(parents=True)
+    assert Settings(tmp_path / "x.db", repo).warehouse_dir == repo / "data_warehouse"
+
+    wh = tmp_path / "vnstock_data"
+    (wh / "_meta").mkdir(parents=True)
+    assert Settings(tmp_path / "x.db", wh).warehouse_dir == wh

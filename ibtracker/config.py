@@ -2,7 +2,8 @@
 
 Hai đường dẫn duy nhất:
 - IB_DB_PATH: file SQLite chứa dữ liệu deal (app ghi vào đây).
-- VNSTOCK_DASHBOARD_DIR: repo vnstock-dashboard, app CHỈ ĐỌC kho dữ liệu trong đó.
+- VNSTOCK_DASHBOARD_DIR: repo vnstock-dashboard hoặc thẳng thư mục kho dữ liệu
+  (có _meta/, prices/); app CHỈ ĐỌC.
 """
 from __future__ import annotations
 
@@ -32,7 +33,12 @@ class Settings:
     def warehouse_dir(self) -> Path | None:
         if self.vnstock_dir is None:
             return None
-        return self.vnstock_dir / "data_warehouse"
+        nested = self.vnstock_dir / "data_warehouse"
+        # VNSTOCK_DASHBOARD_DIR có thể trỏ vào gốc repo (có data_warehouse/ bên trong)
+        # hoặc thẳng vào thư mục kho (có _meta/ và prices/).
+        if not nested.exists() and (self.vnstock_dir / "_meta").exists():
+            return self.vnstock_dir
+        return nested
 
 
 def _is_inside(child: Path, parent: Path) -> bool:
