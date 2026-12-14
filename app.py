@@ -9,6 +9,7 @@ import streamlit as st
 from ibtracker import (DOC_STATUSES, FEE_KINDS, FEE_STATUSES, INVESTOR_STATUSES,
                        OPEN_STAGES, STAGES)
 from ibtracker.checklist_import import import_items, read_table, to_doc_items
+from ibtracker.pipeline_import import import_deals, read_pipeline, to_deals
 from ibtracker.config import UnsafePathError, load_settings
 from ibtracker.db import COLUMNS, Database, create_lead
 from ibtracker.screener import (Criteria, WarehouseMissing, apply_criteria,
@@ -120,7 +121,7 @@ def page_pipeline() -> None:
         n = int((open_df["stage"] == stage).sum()) if not open_df.empty else 0
         col.metric(stage, n)
 
-    show_closed = st.toggle("Hiện cả deal đã đóng/huỷ", value=False)
+    show_closed = st.toggle("Hiện cả deal tạm dừng, đã đóng hoặc huỷ", value=False)
     view = df if show_closed else open_df
     if view.empty:
         st.info("Chưa có deal nào. Thêm deal ở dưới, hoặc bấm 'Tạo deal mẫu' ở thanh bên.")
@@ -148,6 +149,30 @@ def page_pipeline() -> None:
         if rows:
             go_deal(int(view.iloc[rows[0]]["id"]))
         st.caption("Bấm vào một dòng để mở hồ sơ deal.")
+
+    with st.expander("📥 Nhập file pipeline Excel"):
+        st.caption("Chọn file pipeline của phòng (sheet 'Master Pipeline'). Mỗi dòng có tên "
+                   "khách hàng thành một deal. Nhập lại file mới sẽ cập nhật deal cũ theo "
+                   "Deal ID hoặc tên khách hàng, ghi đè bước, quy mô, phí và ghi chú.")
+        up = st.file_uploader("File pipeline", type=["xlsx", "xlsm", "csv"],
+                              key="pipeline_upload")
+        if up is not None:
+            try:
+                items = to_deals(read_pipeline(up.getvalue(), up.name))
+            except ValueError as e:
+                st.error(str(e))
+                items = []
+            if items:
+                st.dataframe(pd.DataFrame([{
+                    "Mã": i["deal_id"], "Khách hàng": i["client"], "Loại": i["deal_type"],
+                    "Bước": i["stage"], "Quy mô (tỷ)": i["value_estimate_bn"],
+                    "Phí dự kiến (tỷ)": i["fee"]["amount_bn"]} for i in items]),
+                    hide_index=True, width="stretch")
+                if st.button(f"Nhập {len(items)} deal vào app", type="primary"):
+                    db.backup()
+                    added, updated = import_deals(db, items)
+                    st.success(f"Đã thêm {added} deal, cập nhật {updated} deal.")
+                    st.rerun()
 
     with st.expander("➕ Thêm deal mới"):
         clients = db.df("SELECT id, name FROM clients ORDER BY name")

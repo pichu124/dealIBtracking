@@ -7,10 +7,12 @@ STAGES = [
     "Chuẩn bị hồ sơ/IM",
     "Tiếp cận NĐT",
     "Thẩm định",
+    "Tạm dừng",
     "Đóng",
     "Huỷ",
 ]
-OPEN_STAGES = STAGES[:-2]
+# Deal đang chạy: không tính Tạm dừng, Đóng, Huỷ
+OPEN_STAGES = STAGES[:-3]
 
 INVESTOR_STATUSES = [
     "Đã liên hệ",
