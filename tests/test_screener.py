@@ -104,3 +104,27 @@ def test_warehouse_dir_accepts_repo_or_warehouse(tmp_path):
     wh = tmp_path / "vnstock_data"
     (wh / "_meta").mkdir(parents=True)
     assert Settings(tmp_path / "x.db", wh).warehouse_dir == wh
+
+
+def test_price_stats_mixed_time_types(tmp_path):
+    import datetime as dt
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from ibtracker.screener import _price_stats
+
+    tdir = tmp_path / "ticker=ABC"
+    y1 = tdir / "year=2025"
+    y2 = tdir / "year=2026"
+    y1.mkdir(parents=True)
+    y2.mkdir(parents=True)
+    pq.write_table(pa.table({"time": [dt.date(2025, 12, 30), dt.date(2025, 12, 31)],
+                             "close": [10.0, 11.0], "volume": [100, 100]}),
+                   y1 / "part-0.parquet")
+    pq.write_table(pa.table({"time": pd.to_datetime(["2026-01-02", "2026-01-05"]),
+                             "close": [12.0, 13.0], "volume": [100, 100]}),
+                   y2 / "part-0.parquet")
+    st = _price_stats(tdir)
+    assert st["close_k"] == 13.0
+    assert st["last_date"] == "2026-01-05"

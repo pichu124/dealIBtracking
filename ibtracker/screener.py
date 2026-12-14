@@ -70,16 +70,25 @@ def normalize_closes(closes: pd.Series) -> pd.Series:
     return s
 
 
+def _to_naive_ts(col: pd.Series) -> pd.Series:
+    """Kho lẫn kiểu ngày giữa các năm (date, Timestamp, có/không múi giờ): đưa về một kiểu."""
+    # giữ giờ địa phương như trong file, bỏ phần múi giờ (nếu có)
+    return pd.to_datetime(col.astype(str).str.slice(0, 19), errors="coerce", format="mixed")
+
+
 def _price_stats(ticker_dir: Path) -> dict | None:
     years = sorted((p for p in ticker_dir.glob("year=*") if p.is_dir()),
                    key=lambda p: p.name)
     frames = []
     for ydir in reversed(years[-2:]):
         for f in ydir.glob("*.parquet"):
-            frames.append(pq.read_table(str(f), columns=["time", "close", "volume"]).to_pandas())
+            fr = pq.read_table(str(f), columns=["time", "close", "volume"]).to_pandas()
+            fr["time"] = _to_naive_ts(fr["time"])
+            frames.append(fr)
     if not frames:
         return None
-    df = pd.concat(frames, ignore_index=True).dropna(subset=["close"])
+    df = pd.concat(frames, ignore_index=True).dropna(subset=["close", "time"])
+    df["close"] = pd.to_numeric(df["close"], errors="coerce")
     df = df[df["close"] > 0].sort_values("time").tail(LOOKBACK_BARS)
     if df.empty:
         return None
@@ -112,7 +121,10 @@ def load_universe(warehouse: Path) -> pd.DataFrame:
         tk = tdir.name.split("=", 1)[1]
         if len(tk) != 3 or not tk.isalpha():  # bỏ chỉ số, chứng quyền, ETF mã dài
             continue
-        stats = _price_stats(tdir)
+        try:
+            stats = _price_stats(tdir)
+        except Exception:  # một mã lỗi dữ liệu không làm hỏng cả bộ lọc
+            stats = None
         if stats is None:
             continue
         shares = exchange = name = None
